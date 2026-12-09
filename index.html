@@ -1,0 +1,816 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PrintSheet Studio</title>
+
+<style>
+:root{
+ --bg:#f4f6fa;
+ --white:#fff;
+ --ink:#172033;
+ --muted:#8790a1;
+ --line:#e8ebf1;
+ --blue:#4568ef;
+ --blueLight:#eef1ff;
+ --radius:13px;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--ink);
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ font-size:13px;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+
+header{
+ height:68px;background:#fff;border-bottom:1px solid var(--line);
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 25px;position:sticky;top:0;z-index:10;
+}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{
+ width:37px;height:37px;background:#172033;color:white;
+ display:grid;place-items:center;border-radius:10px;font-weight:800;
+}
+.brand h1{font-size:16px;margin:0;letter-spacing:-.4px}
+.brand p{margin:3px 0 0;color:var(--muted);font-size:11px}
+.header-actions{display:flex;gap:9px}
+.btn{
+ background:white;border:1px solid var(--line);
+ border-radius:8px;padding:9px 13px;
+ color:var(--ink);font-weight:600;
+}
+.btn:hover{background:#f7f8fc}
+.primary{background:var(--blue);color:white;border-color:var(--blue)}
+.primary:hover{background:#3556db}
+
+.layout{
+ display:grid;grid-template-columns:285px minmax(0,1fr);
+ max-width:1650px;margin:auto;
+ min-height:calc(100vh - 68px);
+}
+.sidebar{
+ background:white;border-right:1px solid var(--line);
+ padding:21px 17px;overflow:auto;
+}
+.section{margin-bottom:23px}
+.section-head{
+ display:flex;justify-content:space-between;
+ align-items:center;margin-bottom:13px;
+}
+.section-head h3{
+ font-size:11px;text-transform:uppercase;
+ letter-spacing:1px;color:#788297;
+ margin:0;font-weight:750;
+}
+label{
+ display:block;font-size:11px;font-weight:650;
+ color:#59647a;margin:12px 0 6px;
+}
+input,select{
+ width:100%;border:1px solid #e5e8ef;
+ border-radius:8px;padding:9px 10px;
+ background:white;color:#263147;outline:none;
+}
+input:focus,select:focus{
+ border-color:#8ca0ff;
+ box-shadow:0 0 0 3px #4568ef12;
+}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+
+.upload{
+ padding:23px 12px;border:1.5px dashed #cdd4e5;
+ border-radius:11px;text-align:center;
+ background:#fafbfe;cursor:pointer;transition:.2s;
+}
+.upload:hover{border-color:var(--blue);background:var(--blueLight)}
+.upload .plus{
+ width:34px;height:34px;border-radius:10px;
+ background:var(--blueLight);color:var(--blue);
+ display:grid;place-items:center;margin:0 auto 9px;font-size:20px;
+}
+.upload strong{display:block;font-size:12px}
+.upload small{display:block;color:var(--muted);margin-top:5px}
+#fileInput{display:none}
+
+.image-list{margin-top:12px;display:grid;gap:7px}
+.image-item{
+ display:flex;align-items:center;gap:9px;
+ padding:7px;border:1px solid var(--line);
+ border-radius:9px;cursor:pointer;min-width:0;
+}
+.image-item.active{border-color:var(--blue);background:#f7f8ff}
+.image-item img{
+ width:39px;height:39px;object-fit:cover;
+ border-radius:6px;background:#f0f2f7;
+}
+.image-item span{
+ flex:1;min-width:0;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap;font-size:11px;
+}
+.image-item button{
+ border:0;background:transparent;color:#9aa2b1;
+ font-size:17px;padding:2px 5px;
+}
+.image-item button:hover{color:#e14d65}
+
+.segment{
+ display:flex;background:#f2f3f7;
+ padding:3px;border-radius:8px;
+}
+.segment button{
+ flex:1;border:0;background:transparent;
+ padding:8px;border-radius:6px;
+ font-size:11px;font-weight:650;color:#697386;
+}
+.segment button.active{
+ background:white;color:var(--blue);
+ box-shadow:0 1px 4px #00000010;
+}
+.divider{height:1px;background:var(--line);margin:21px 0}
+
+.workspace{min-width:0;padding:22px 26px}
+.toolbar{
+ display:flex;justify-content:space-between;
+ align-items:center;gap:12px;margin-bottom:19px;flex-wrap:wrap;
+}
+.toolbar h2{font-size:17px;margin:0;letter-spacing:-.4px}
+.toolbar p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.toolbar-right{display:flex;gap:8px;align-items:center}
+.zoom-value{min-width:42px;text-align:center;color:#697386}
+.stage{
+ background:#e9ebf0;border:1px solid #e0e3e9;
+ border-radius:14px;padding:28px;min-height:680px;
+ overflow:auto;display:flex;flex-direction:column;
+ align-items:center;gap:25px;
+}
+.page-wrap{position:relative}
+.page-info{
+ display:flex;justify-content:space-between;
+ margin-bottom:8px;color:#778196;font-size:10px;
+}
+.sheet{
+ background:white;position:relative;display:grid;
+ align-content:start;justify-content:start;flex:none;
+ box-shadow:0 5px 25px #26314718;overflow:hidden;
+}
+.cell{
+ position:relative;border:1px dashed #dfe2e9;
+ min-width:0;min-height:0;overflow:hidden;
+ display:flex;justify-content:center;align-items:center;
+ background:white;cursor:pointer;
+}
+.cell.selected{outline:2px solid var(--blue);outline-offset:-2px}
+.cell img{width:100%;height:100%;pointer-events:none}
+.cell .caption{
+ position:absolute;bottom:4px;left:4px;
+ font-size:9px;background:#172033d9;color:white;
+ padding:3px 5px;border-radius:3px;max-width:90%;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.empty{
+ text-align:center;color:#929bad;margin:auto;
+ padding:30px;max-width:300px;
+}
+.empty-icon{
+ width:55px;height:55px;border-radius:16px;
+ background:#f0f2f8;display:grid;place-items:center;
+ margin:0 auto 15px;font-size:25px;
+}
+.empty h3{font-size:15px;color:#344056;margin:0 0 7px}
+.empty p{font-size:12px;line-height:1.6}
+.bottom-bar{
+ display:flex;justify-content:space-between;
+ align-items:center;margin-top:14px;
+ color:#8490a3;font-size:11px;gap:10px;
+}
+.status-dot{
+ display:inline-block;width:7px;height:7px;
+ background:#3eb88b;border-radius:50%;margin-right:5px;
+}
+.hint{font-size:10px;color:var(--muted);line-height:1.5;margin-top:8px}
+
+@media(max-width:850px){
+ .layout{grid-template-columns:1fr}
+ .sidebar{border-right:0;border-bottom:1px solid var(--line)}
+ .workspace{padding:15px}
+ .stage{min-height:480px;padding:15px}
+}
+@media(max-width:520px){
+ header{padding:0 12px}
+ .brand p{display:none}
+ .header-actions .btn{padding:8px;font-size:11px}
+ .toolbar{align-items:flex-start}
+ .toolbar-right{flex-wrap:wrap}
+}
+
+@media print{
+ @page{margin:0}
+ body{background:white}
+ header,.sidebar,.toolbar,.bottom-bar,.page-info{display:none!important}
+ .layout{display:block;margin:0;padding:0;max-width:none}
+ .workspace{padding:0}
+ .stage{
+  display:block;padding:0;margin:0;
+  border:0;background:white;overflow:visible;
+  min-height:0;
+ }
+ .page-wrap{
+  margin:0!important;
+  page-break-after:always;
+  break-after:page;
+ }
+ .page-wrap:last-child{
+  page-break-after:auto;
+  break-after:auto;
+ }
+ .sheet{
+  box-shadow:none!important;
+  transform:none!important;
+  margin:0!important;
+ }
+ .cell{border:0!important}
+ .cell .caption{display:none!important}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="brand">
+  <div class="logo">PS</div>
+  <div>
+   <h1>PrintSheet Studio</h1>
+   <p>Professional image & document layout</p>
+  </div>
+ </div>
+ <div class="header-actions">
+  <button class="btn" id="resetBtn">Reset</button>
+  <button class="btn primary" id="exportBtn">↓ Export PDF</button>
+ </div>
+</header>
+
+<div class="layout">
+
+<aside class="sidebar">
+
+ <div class="section">
+  <div class="section-head">
+   <h3>Image library</h3>
+   <span id="imageCount">0 images</span>
+  </div>
+
+  <div class="upload" id="uploadArea">
+   <div class="plus">＋</div>
+   <strong>Upload your images</strong>
+   <small>Drag & drop or browse files</small>
+   <small>JPG · PNG · WEBP</small>
+  </div>
+
+  <input id="fileInput" type="file" accept="image/*" multiple>
+  <div class="image-list" id="imageList"></div>
+  <div class="hint">Your images stay on your device.</div>
+ </div>
+
+ <div class="divider"></div>
+
+ <div class="section">
+  <div class="section-head"><h3>Paper configuration</h3></div>
+
+  <label>Paper format</label>
+  <select id="paper">
+   <option value="A4">A4 — 210 × 297 mm</option>
+   <option value="A3">A3 — 297 × 420 mm</option>
+   <option value="A5">A5 — 148 × 210 mm</option>
+   <option value="A2">A2 — 420 × 594 mm</option>
+   <option value="A1">A1 — 594 × 841 mm</option>
+   <option value="A0">A0 — 841 × 1189 mm</option>
+   <option value="Letter">US Letter</option>
+   <option value="Legal">US Legal</option>
+   <option value="4x6">Photo 4 × 6 inch</option>
+   <option value="5x7">Photo 5 × 7 inch</option>
+   <option value="custom">Custom dimensions</option>
+  </select>
+
+  <label>Orientation</label>
+  <div class="segment" id="orientation">
+   <button class="active" data-value="portrait">▯ Portrait</button>
+   <button data-value="landscape">▱ Landscape</button>
+  </div>
+
+  <div class="row">
+   <div>
+    <label>Width (cm)</label>
+    <input id="width" type="number" value="21" min="1" max="120" step=".1">
+   </div>
+   <div>
+    <label>Length (cm)</label>
+    <input id="height" type="number" value="29.7" min="1" max="120" step=".1">
+   </div>
+  </div>
+
+  <div class="row">
+   <div>
+    <label>Margins (mm)</label>
+    <input id="margin" type="number" value="8" min="0" max="50">
+   </div>
+   <div>
+    <label>Spacing (mm)</label>
+    <input id="gap" type="number" value="3" min="0" max="30">
+   </div>
+  </div>
+ </div>
+
+ <div class="divider"></div>
+
+ <div class="section">
+  <div class="section-head"><h3>Layout controls</h3></div>
+
+  <div class="row">
+   <div>
+    <label>Columns</label>
+    <input id="cols" type="number" value="2" min="1" max="15">
+   </div>
+   <div>
+    <label>Rows</label>
+    <input id="rows" type="number" value="3" min="1" max="30">
+   </div>
+  </div>
+
+  <label>Image scaling</label>
+  <select id="fit">
+   <option value="contain">Contain — No cropping</option>
+   <option value="cover">Cover — Fill the cell</option>
+  </select>
+
+  <label>Image labels</label>
+  <div class="segment" id="labels">
+   <button class="active" data-value="yes">Visible</button>
+   <button data-value="no">Hidden</button>
+  </div>
+
+  <div class="row" style="margin-top:15px">
+   <button class="btn" id="autoBtn">✦ Auto arrange</button>
+   <button class="btn" id="rotateBtn">↻ Rotate</button>
+  </div>
+
+  <button class="btn" id="applyBtn" style="width:100%;margin-top:9px">
+   Apply layout
+  </button>
+
+  <div class="hint">
+   Select an image in the library or on the page before rotating it.
+  </div>
+ </div>
+
+</aside>
+
+<section class="workspace">
+
+ <div class="toolbar">
+  <div>
+   <h2>Workspace</h2>
+   <p id="summary">Your document is ready to design.</p>
+  </div>
+
+  <div class="toolbar-right">
+   <button class="btn" id="zoomOut">−</button>
+   <span class="zoom-value" id="zoomValue">100%</span>
+   <button class="btn" id="zoomIn">＋</button>
+   <button class="btn" id="refreshBtn">↻ Refresh</button>
+  </div>
+ </div>
+
+ <div class="stage" id="stage">
+  <div class="empty">
+   <div class="empty-icon">▤</div>
+   <h3>Your canvas is waiting</h3>
+   <p>Upload your diagrams or photographs. They will appear here in a print-ready layout.</p>
+  </div>
+ </div>
+
+ <div class="bottom-bar">
+  <span><i class="status-dot"></i>Ready</span>
+  <span id="dimensionsText">210 × 297 mm</span>
+  <span id="pageCount">0 pages</span>
+ </div>
+
+</section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const presets = {
+ A4:[21,29.7],
+ A3:[29.7,42],
+ A5:[14.8,21],
+ A2:[42,59.4],
+ A1:[59.4,84.1],
+ A0:[84.1,118.9],
+ Letter:[21.59,27.94],
+ Legal:[21.59,35.56],
+ "4x6":[10.16,15.24],
+ "5x7":[12.7,17.78]
+};
+
+let images = [];
+let selected = -1;
+let orientation = "portrait";
+let zoom = 1;
+let showLabels = true;
+
+/* IMAGE UPLOAD */
+
+const fileInput = $("fileInput");
+const upload = $("uploadArea");
+
+if(upload && fileInput){
+
+ upload.addEventListener("click",()=>{
+  fileInput.click();
+ });
+
+ upload.addEventListener("dragover",e=>{
+  e.preventDefault();
+  upload.style.borderColor="#4568ef";
+ });
+
+ upload.addEventListener("dragleave",()=>{
+  upload.style.borderColor="";
+ });
+
+ upload.addEventListener("drop",e=>{
+  e.preventDefault();
+  upload.style.borderColor="";
+  addFiles([...e.dataTransfer.files]);
+ });
+
+ fileInput.addEventListener("change",e=>{
+  addFiles([...e.target.files]);
+  fileInput.value="";
+ });
+}
+
+function addFiles(files){
+ files.forEach(file=>{
+  if(!file.type.startsWith("image/"))return;
+
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+
+  img.onload=()=>{
+   images.push({
+    name:file.name,
+    url,
+    rotation:0
+   });
+
+   selected=images.length-1;
+   render();
+  };
+
+  img.onerror=()=>URL.revokeObjectURL(url);
+  img.src=url;
+ });
+}
+
+/* PAPER SETTINGS */
+
+function getDimensions(){
+ let w=+$("width").value||21;
+ let h=+$("height").value||29.7;
+
+ if(orientation==="landscape"){
+  return [Math.max(w,h),Math.min(w,h)];
+ }
+
+ return [Math.min(w,h),Math.max(w,h)];
+}
+
+$("paper").addEventListener("change",()=>{
+ const p=$("paper").value;
+
+ if(p!=="custom"){
+  let [w,h]=presets[p];
+
+  if(orientation==="landscape"){
+   [w,h]=[h,w];
+  }
+
+  $("width").value=w;
+  $("height").value=h;
+ }
+
+ render();
+});
+
+$("orientation").addEventListener("click",e=>{
+ const btn=e.target.closest("button");
+ if(!btn)return;
+
+ orientation=btn.dataset.value;
+
+ document.querySelectorAll("#orientation button")
+ .forEach(b=>b.classList.toggle("active",b===btn));
+
+ $("paper").dispatchEvent(new Event("change"));
+});
+
+["width","height","margin","gap","cols","rows","fit"].forEach(id=>{
+ $(id).addEventListener("input",()=>{
+  if(id==="width"||id==="height"){
+   $("paper").value="custom";
+  }
+  render();
+ });
+});
+
+/* LABEL SETTINGS */
+
+$("labels").addEventListener("click",e=>{
+ const btn=e.target.closest("button");
+ if(!btn)return;
+
+ showLabels=btn.dataset.value==="yes";
+
+ document.querySelectorAll("#labels button")
+ .forEach(b=>b.classList.toggle("active",b===btn));
+
+ render();
+});
+
+/* IMAGE LIBRARY */
+
+function renderList(){
+ const list=$("imageList");
+ list.innerHTML="";
+
+ images.forEach((item,i)=>{
+  const row=document.createElement("div");
+  row.className="image-item"+(i===selected?" active":"");
+
+  const img=document.createElement("img");
+  img.src=item.url;
+
+  const name=document.createElement("span");
+  name.textContent=item.name;
+
+  const del=document.createElement("button");
+  del.textContent="×";
+  del.title="Remove image";
+
+  del.addEventListener("click",e=>{
+   e.stopPropagation();
+
+   URL.revokeObjectURL(images[i].url);
+   images.splice(i,1);
+
+   selected=-1;
+   render();
+  });
+
+  row.addEventListener("click",()=>{
+   selected=i;
+   render();
+  });
+
+  row.append(img,name,del);
+  list.append(row);
+ });
+}
+
+/* MAIN PAGE RENDERING */
+
+function render(){
+ const [w,h]=getDimensions();
+
+ const cols=Math.max(1,Math.min(15,+$("cols").value||1));
+ const rows=Math.max(1,Math.min(30,+$("rows").value||1));
+
+ const margin=Math.max(0,+$("margin").value||0)/10;
+ const gap=Math.max(0,+$("gap").value||0)/10;
+
+ const capacity=cols*rows;
+ const totalPages=Math.max(1,Math.ceil(images.length/capacity));
+
+ const stage=$("stage");
+ stage.innerHTML="";
+
+ if(images.length===0){
+
+  stage.innerHTML=`
+   <div class="empty">
+    <div class="empty-icon">▤</div>
+    <h3>Your canvas is waiting</h3>
+    <p>Upload your diagrams or photographs. They will appear here in a print-ready layout.</p>
+   </div>`;
+
+ }else{
+
+  for(let p=0;p<totalPages;p++){
+
+   const wrap=document.createElement("div");
+   wrap.className="page-wrap";
+
+   const info=document.createElement("div");
+   info.className="page-info";
+   info.innerHTML=`
+    <span>PAGE ${p+1}</span>
+    <span>${w} × ${h} cm</span>
+   `;
+
+   wrap.append(info);
+
+   const sheet=document.createElement("div");
+   sheet.className="sheet";
+
+   sheet.style.width=w+"cm";
+   sheet.style.height=h+"cm";
+   sheet.style.padding=margin+"cm";
+   sheet.style.gap=gap+"cm";
+
+   sheet.style.gridTemplateColumns=
+    `repeat(${cols},minmax(0,1fr))`;
+
+   sheet.style.gridTemplateRows=
+    `repeat(${rows},minmax(0,1fr))`;
+
+   sheet.style.transform=`scale(${zoom})`;
+   sheet.style.transformOrigin="top center";
+
+   const pageImages=images.slice(
+    p*capacity,
+    (p+1)*capacity
+   );
+
+   pageImages.forEach((item,j)=>{
+
+    const index=p*capacity+j;
+
+    const cell=document.createElement("div");
+    cell.className="cell"+(selected===index?" selected":"");
+
+    cell.addEventListener("click",()=>{
+     selected=index;
+     render();
+    });
+
+    const img=document.createElement("img");
+    img.src=item.url;
+    img.style.objectFit=$("fit").value;
+    img.style.transform=`rotate(${item.rotation}deg)`;
+
+    cell.append(img);
+
+    if(showLabels){
+     const caption=document.createElement("span");
+     caption.className="caption";
+     caption.textContent=item.name;
+     cell.append(caption);
+    }
+
+    sheet.append(cell);
+   });
+
+   wrap.append(sheet);
+   stage.append(wrap);
+  }
+ }
+
+ renderList();
+
+ $("imageCount").textContent=images.length+" images";
+
+ $("summary").textContent=images.length
+  ?`${images.length} images · ${totalPages} printable page(s)`
+  :"Your document is ready to design.";
+
+ $("pageCount").textContent=totalPages+" page(s)";
+
+ $("dimensionsText").textContent=
+  `${Math.round(w*10)} × ${Math.round(h*10)} mm`;
+}
+
+/* AUTO ARRANGEMENT */
+
+function autoArrange(){
+ if(!images.length)return;
+
+ const [w,h]=getDimensions();
+
+ let best={
+  score:Infinity,
+  cols:1,
+  rows:images.length
+ };
+
+ for(let c=1;c<=Math.min(images.length,10);c++){
+
+  const r=Math.ceil(images.length/c);
+  const cellW=w/c;
+  const cellH=h/r;
+
+  const score=Math.abs(Math.log(cellW/cellH));
+
+  if(score<best.score){
+   best={
+    score,
+    cols:c,
+    rows:r
+   };
+  }
+ }
+
+ $("cols").value=best.cols;
+ $("rows").value=best.rows;
+
+ render();
+}
+
+/* ROTATION */
+
+function rotateImage(){
+ if(selected<0||!images[selected])return;
+
+ images[selected].rotation=
+  (images[selected].rotation+90)%360;
+
+ render();
+}
+
+/* ZOOM */
+
+function changeZoom(amount){
+ zoom=Math.max(.3,Math.min(1.5,zoom+amount));
+
+ $("zoomValue").textContent=
+  Math.round(zoom*100)+"%";
+
+ render();
+}
+
+/* RESET */
+
+function resetAll(){
+ images.forEach(item=>URL.revokeObjectURL(item.url));
+
+ images=[];
+ selected=-1;
+ zoom=1;
+
+ $("cols").value=2;
+ $("rows").value=3;
+ $("zoomValue").textContent="100%";
+
+ render();
+}
+
+/* PDF EXPORT */
+
+function exportPDF(){
+ const [w,h]=getDimensions();
+
+ let style=$("printRules");
+
+ if(!style){
+  style=document.createElement("style");
+  style.id="printRules";
+  document.head.append(style);
+ }
+
+ style.textContent=`
+ @media print{
+  @page{
+   size:${w}cm ${h}cm;
+   margin:0;
+  }
+ }
+ `;
+
+ window.print();
+}
+
+/* BUTTONS */
+
+$("autoBtn").addEventListener("click",autoArrange);
+$("rotateBtn").addEventListener("click",rotateImage);
+$("applyBtn").addEventListener("click",render);
+$("refreshBtn").addEventListener("click",render);
+$("resetBtn").addEventListener("click",resetAll);
+$("exportBtn").addEventListener("click",exportPDF);
+$("zoomIn").addEventListener("click",()=>changeZoom(.1));
+$("zoomOut").addEventListener("click",()=>changeZoom(-.1));
+
+/* INITIALIZE */
+
+render();
+
+</script>
+</body>
+</html>
